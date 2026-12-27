@@ -5,7 +5,7 @@
 - Código pequeno e legível, sem abstrações além das descritas. Comente somente o porquê.
 - **Não execute o app em modo real nem chame o Copilot SDK pela rede.** Use apenas `npm test` e `npm run mock`; chamadas reais gastam créditos.
 - Nunca crie `.env`, não imprima variáveis de ambiente e não grave tokens em arquivos.
-- Não faça commit nem push. A revisão é humana.
+- Não faça commit nem push. A revisão é feita à parte.
 
 ## Divisão do trabalho em paralelo (`/fleet`)
 
