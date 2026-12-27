@@ -53,7 +53,7 @@ import { CopilotClient } from "@github/copilot-sdk";
 
 const client = new CopilotClient({
   mode: "empty",
-  baseDirectory,                    // pasta temporária própria, fora do repositório
+  baseDirectory,
   logLevel: "error",
   ...(token ? { gitHubToken: token } : { useLoggedInUser: true }),
 });
@@ -77,6 +77,8 @@ await client.stop();
 
 - Se nenhum delta chegar, enviar `final.data.content` como um único delta.
 - `signal` abortado chama `session.abort()`.
+- Se `sendAndWait` falhar, chamar `session.abort()` antes de propagar o erro.
+- Com token, usar uma pasta temporária própria fora do repositório e removê-la ao encerrar. Sem token, usar `COPILOT_HOME` ou `~/.copilot` para preservar as credenciais do Copilot CLI; nunca remover essa pasta.
 - `INSTRUCOES`: assistente em português do Brasil, respostas diretas de até cerca de 200 palavras, Markdown simples, admitir quando não souber e não afirmar que pesquisou na web.
 
 ## 5. API HTTP

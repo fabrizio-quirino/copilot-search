@@ -113,8 +113,17 @@ export function createApp({ provider, config }) {
       }
 
       pendingConversations += 1;
+      let disconnectedDuringCreate = false;
+      const onCreateClose = () => {
+        if (!res.writableEnded) disconnectedDuringCreate = true;
+      };
+      res.on("close", onCreateClose);
       try {
         const session = await provider.createConversation();
+        if (disconnectedDuringCreate || res.destroyed) {
+          await session.close();
+          return;
+        }
         if (closed) {
           await session.close();
           return sendJsonError(res, 503, "Servidor encerrando.");
@@ -132,6 +141,7 @@ export function createApp({ provider, config }) {
         logError("Falha ao criar conversa.", error, config.token);
         return sendJsonError(res, 500, GENERIC_ERROR);
       } finally {
+        res.off("close", onCreateClose);
         pendingConversations -= 1;
       }
     }

@@ -12,15 +12,17 @@
     <main id="inicio" class="home">
       <h1 class="logo logo-large" aria-label="Copilot Search">
         <span class="logo-c">C</span><span class="logo-o">o</span><span class="logo-p">p</span><span class="logo-i">i</span><span class="logo-l">l</span><span class="logo-o2">o</span><span class="logo-t">t</span>
-        <span class="logo-search"> Search</span>
+        <span class="logo-search">Search</span>
       </h1>
       <form id="form-inicial" class="search-form" autocomplete="off">
-        <label class="sr-only" for="pergunta-inicial">Faça uma pergunta</label>
-        <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true">
-          <circle cx="10.8" cy="10.8" r="6.8"></circle>
-          <path d="m16 16 5 5"></path>
-        </svg>
-        <input id="pergunta-inicial" name="prompt" type="search" maxlength="1000" placeholder="Faça uma pergunta" enterkeyhint="search">
+        <div class="search-box">
+          <label class="sr-only" for="pergunta-inicial">Faça uma pergunta</label>
+          <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="10.8" cy="10.8" r="6.8"></circle>
+            <path d="m16 16 5 5"></path>
+          </svg>
+          <input id="pergunta-inicial" name="prompt" type="search" maxlength="1000" placeholder="Faça uma pergunta" enterkeyhint="search">
+        </div>
         <div class="home-actions">
           <button class="button button-subtle" type="submit">Pesquisar</button>
           <button class="button button-subtle" id="botao-sorte" type="button">Estou com sorte</button>
@@ -52,6 +54,7 @@
             <span aria-hidden="true"></span> Parar
           </button>
         </form>
+        <p id="aviso-limite-turnos" class="turn-limit-note hidden">Limite de turnos atingido. Clique em Nova conversa para continuar.</p>
         <p class="disclaimer">Respostas geradas por IA. Confira informações importantes.</p>
       </footer>
     </section>

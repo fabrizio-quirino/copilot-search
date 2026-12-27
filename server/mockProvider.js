@@ -17,7 +17,11 @@ export function createMockProvider() {
       return {
         async ask(prompt, { onDelta, signal }) {
           if (closed || signal?.aborted) throw abortError();
-          const text = `Esta é uma resposta simulada para: ${prompt}`;
+          const text =
+            `**Resposta simulada para sua pergunta.**\n\n` +
+            `1. Primeiro ponto\n2. Segundo ponto\n\n` +
+            `[Exemplo de link](https://example.com)\n\n` +
+            `\`\`\`js\nconsole.log("Copilot Search");\n\`\`\``;
           const chunks = text.match(/\S+\s*/g) ?? [text];
           let complete = "";
 

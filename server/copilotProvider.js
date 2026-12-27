@@ -1,5 +1,5 @@
 import { mkdtemp, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { homedir, tmpdir } from "node:os";
 import path from "node:path";
 import { CopilotClient } from "@github/copilot-sdk";
 
@@ -7,16 +7,29 @@ const INSTRUCOES =
   "Responda em português do Brasil, de forma direta e com até cerca de 200 palavras. " +
   "Use Markdown simples, admita quando não souber e nunca afirme que pesquisou na web.";
 
+export function getBaseDirectory({ token, copilotHome, home }) {
+  return token ? null : copilotHome || path.join(home, ".copilot");
+}
+
 export function createCopilotProvider({ token, requestTimeoutMs }) {
   let client;
   let baseDirectory;
+  let temporaryBaseDirectory = false;
   let started = false;
   const conversations = new Set();
 
   return {
     async start() {
       if (started) return;
-      baseDirectory = await mkdtemp(path.join(tmpdir(), "copilot-search-"));
+      baseDirectory = getBaseDirectory({
+        token,
+        copilotHome: process.env.COPILOT_HOME,
+        home: homedir(),
+      });
+      if (baseDirectory === null) {
+        baseDirectory = await mkdtemp(path.join(tmpdir(), "copilot-search-"));
+        temporaryBaseDirectory = true;
+      }
       try {
         client = new CopilotClient({
           mode: "empty",
@@ -29,8 +42,11 @@ export function createCopilotProvider({ token, requestTimeoutMs }) {
       } catch (error) {
         await client?.stop().catch(() => {});
         client = undefined;
-        await rm(baseDirectory, { recursive: true, force: true });
+        if (temporaryBaseDirectory) {
+          await rm(baseDirectory, { recursive: true, force: true });
+        }
         baseDirectory = undefined;
+        temporaryBaseDirectory = false;
         throw error;
       }
     },
@@ -71,6 +87,9 @@ export function createCopilotProvider({ token, requestTimeoutMs }) {
             const text = typeof final?.data?.content === "string" ? final.data.content : "";
             if (!receivedDelta && text) onDelta(text);
             return text;
+          } catch (error) {
+            await session.abort().catch(() => {});
+            throw error;
           } finally {
             signal?.removeEventListener("abort", abort);
             off();
@@ -91,9 +110,10 @@ export function createCopilotProvider({ token, requestTimeoutMs }) {
 
     async stop() {
       if (!started) {
-        if (baseDirectory) {
+        if (temporaryBaseDirectory && baseDirectory) {
           await rm(baseDirectory, { recursive: true, force: true });
           baseDirectory = undefined;
+          temporaryBaseDirectory = false;
         }
         return;
       }
@@ -104,8 +124,11 @@ export function createCopilotProvider({ token, requestTimeoutMs }) {
       } finally {
         started = false;
         client = undefined;
-        await rm(baseDirectory, { recursive: true, force: true });
+        if (temporaryBaseDirectory) {
+          await rm(baseDirectory, { recursive: true, force: true });
+        }
         baseDirectory = undefined;
+        temporaryBaseDirectory = false;
       }
     },
   };

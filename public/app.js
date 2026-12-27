@@ -11,6 +11,7 @@ const sendButton = document.querySelector("#enviar");
 const stopButton = document.querySelector("#parar");
 const statusRegion = document.querySelector("#estado");
 const modeBadge = document.querySelector("#selo-modo");
+const turnLimitNote = document.querySelector("#aviso-limite-turnos");
 
 const luckyQuestions = [
   "Como funciona a energia solar?",
@@ -67,11 +68,17 @@ function addAnswer() {
 
 function setWaiting(value) {
   waiting = value;
-  sendButton.classList.toggle("hidden", value);
   stopButton.classList.toggle("hidden", !value);
-  chatInput.disabled = value;
-  sendButton.disabled = value || !chatInput.value.trim();
-  if (!value) chatInput.focus();
+  updateTurnLimit();
+  if (!value && turns < maxTurns) chatInput.focus();
+}
+
+function updateTurnLimit() {
+  const limitReached = turns >= maxTurns;
+  turnLimitNote.classList.toggle("hidden", !limitReached);
+  sendButton.classList.toggle("hidden", waiting || limitReached);
+  chatInput.disabled = waiting || limitReached;
+  sendButton.disabled = waiting || limitReached || !chatInput.value.trim();
 }
 
 function updateAnswer(element, text) {
@@ -99,6 +106,7 @@ function dispatchSseBlock(block, state) {
     turns = payload.turn;
     maxTurns = payload.maxTurns;
     state.turnLabel.textContent = `Turno ${turns} de ${maxTurns}`;
+    updateTurnLimit();
     announce(`Turno ${turns} de ${maxTurns}. Gerando resposta.`);
   } else if (eventName === "delta") {
     state.text += payload.text || "";
@@ -162,7 +170,9 @@ async function submitQuestion(rawText) {
       answer.element.textContent = state.error;
       announce(state.error);
     } else if (state.done) {
-      announce("Resposta concluída.");
+      announce(turns >= maxTurns
+        ? "Limite de turnos atingido. Clique em Nova conversa para continuar."
+        : "Resposta concluída.");
     } else if (!state.done && !requestController.signal.aborted) {
       answer.element.textContent = "A conexão foi interrompida. Tente enviar sua pergunta novamente.";
       announce("A conexão foi interrompida.");
@@ -178,7 +188,7 @@ async function submitQuestion(rawText) {
   } finally {
     requestController = null;
     setWaiting(false);
-    sendButton.disabled = !chatInput.value.trim();
+    sendButton.disabled = turns >= maxTurns || !chatInput.value.trim();
   }
 }
 
@@ -196,6 +206,7 @@ async function startNewConversation() {
   }
   conversationId = null;
   turns = 0;
+  updateTurnLimit();
   messages.replaceChildren();
   chat.classList.add("hidden");
   home.classList.remove("hidden");
@@ -219,7 +230,7 @@ chatForm.addEventListener("submit", (event) => {
 });
 chatInput.addEventListener("input", () => {
   resizeComposer();
-  sendButton.disabled = waiting || !chatInput.value.trim();
+  sendButton.disabled = waiting || turns >= maxTurns || !chatInput.value.trim();
 });
 chatInput.addEventListener("keydown", (event) => {
   if (event.key === "Enter" && !event.shiftKey) {

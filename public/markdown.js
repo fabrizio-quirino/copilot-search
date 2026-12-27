@@ -26,6 +26,7 @@ function appendInline(parent, text) {
       if (url && (url.protocol === "http:" || url.protocol === "https:")) {
         node = document.createElement("a");
         node.href = url.href;
+        node.target = "_blank";
         node.rel = "noopener noreferrer";
         node.textContent = linkMatch[1];
       } else {
@@ -75,9 +76,10 @@ export function renderMarkdown(text) {
         copy.className = "copy-button";
         copy.textContent = "Copiar";
         copy.setAttribute("aria-label", "Copiar bloco de código");
+        const codeText = codeLines.join("\n");
         copy.addEventListener("click", async () => {
           try {
-            await navigator.clipboard.writeText(codeLines.join("\n"));
+            await navigator.clipboard.writeText(codeText);
             copy.textContent = "Copiado";
             window.setTimeout(() => { copy.textContent = "Copiar"; }, 1600);
           } catch {
@@ -87,7 +89,7 @@ export function renderMarkdown(text) {
         toolbar.append(copy);
         const pre = document.createElement("pre");
         const code = document.createElement("code");
-        code.textContent = codeLines.join("\n");
+        code.textContent = codeText;
         pre.append(code);
         wrapper.append(toolbar, pre);
         fragment.append(wrapper);
@@ -108,7 +110,7 @@ export function renderMarkdown(text) {
       continue;
     }
 
-    const heading = /^(#{1,3})\s+(.+)$/.exec(line);
+    const heading = /^(#{1,6})\s+(.+)$/.exec(line);
     if (heading) {
       flushParagraph();
       closeList();
@@ -128,6 +130,7 @@ export function renderMarkdown(text) {
         fragment.append(list);
       }
       const item = document.createElement("li");
+      if (ordered) item.value = Number.parseInt(listItem[1], 10);
       appendInline(item, listItem[2]);
       list.append(item);
       continue;

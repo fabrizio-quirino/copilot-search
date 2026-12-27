@@ -13,7 +13,7 @@ const config = (overrides = {}) => ({
   ...overrides,
 });
 
-function fakeProvider({ ask, onAsk } = {}) {
+function fakeProvider({ ask, onAsk, onCreate } = {}) {
   let nextId = 1;
   const conversations = [];
   let closedConversations = 0;
@@ -25,6 +25,7 @@ function fakeProvider({ ask, onAsk } = {}) {
     async start() {},
     async stop() {},
     async createConversation() {
+      await onCreate?.();
       const conversation = {
         async ask(prompt, options) {
           onAsk?.(prompt, options);
@@ -139,6 +140,38 @@ describe("API de conversas", () => {
     assert.equal(second[0].data.conversationId, conversationId);
     assert.equal(second[0].data.turn, 2);
     assert.equal(provider.conversations.length, 1);
+  });
+
+  it("fecha a conversa e não chama ask se o cliente desconecta durante a criação", async (t) => {
+    let beginCreate;
+    let finishCreate;
+    const creating = new Promise((resolve) => { beginCreate = resolve; });
+    const createGate = new Promise((resolve) => { finishCreate = resolve; });
+    let askCalled = false;
+    const provider = fakeProvider({
+      onCreate: async () => {
+        beginCreate();
+        await createGate;
+      },
+      onAsk: () => { askCalled = true; },
+    });
+    const { baseUrl } = await withServer(t, provider);
+    const controller = new AbortController();
+    const request = fetch(`${baseUrl}/api/chat`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ prompt: "interromper durante a criação" }),
+      signal: controller.signal,
+    });
+    const requestRejection = assert.rejects(request, { name: "AbortError" });
+
+    await creating;
+    controller.abort();
+    await new Promise((resolve) => setTimeout(resolve, 30));
+    finishCreate();
+    await requestRejection;
+    await waitFor(() => provider.closedConversations === 1, "a conversa não foi fechada");
+    assert.equal(askCalled, false);
   });
 
   it("rejeita perguntas vazias, não textuais e acima do limite com 400", async (t) => {
